@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineExtract — AI Movie Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0c0c0e;
+  --card:     #13131a;
+  --card2:    #1a1a24;
+  --border:   #2a2a38;
+  --border2:  #222230;
+  --white:    #ffffff;
+  --off:      #c8c8d8;
+  --muted:    #7070a0;
+  --dim:      #383858;
+  --red:      #ff4136;
+  --red-glow: rgba(255,65,54,0.18);
+  --gold:     #ffcc44;
+  --teal:     #00e5b0;
+  --purple:   #a78bfa;
+  --green:    #22d97a;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--white);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── SUBTLE NOISE TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+
+/* ── GLOW ACCENT TOP LEFT ── */
+.glow-orb {
+  position: fixed; top: -180px; right: -180px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(255,65,54,0.09) 0%, transparent 70%);
+  border-radius: 50%; pointer-events: none; z-index: 0;
+}
+
+/* ─────────────────────────────────────────────
+   HEADER
+───────────────────────────────────────────── */
+header {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(12,12,14,0.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border2);
+}
+
+.nav {
+  max-width: 800px; margin: 0 auto;
+  padding: 0 28px; height: 68px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.brand {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.brand-icon {
+  width: 40px; height: 40px;
+  background: var(--red);
+  border-radius: 10px;
+  display: grid; place-items: center;
+  box-shadow: 0 0 24px var(--red-glow);
+  flex-shrink: 0;
+}
+.brand-icon svg { width: 20px; height: 20px; }
+
+.brand-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.brand-name span { color: var(--red); }
+
+.live-pill {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.75rem; font-weight: 600;
+  color: var(--off);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 6px 14px;
+}
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ─────────────────────────────────────────────
+   MAIN
+───────────────────────────────────────────── */
+main {
+  position: relative; z-index: 1;
+  max-width: 800px; margin: 0 auto;
+  padding: 72px 28px 100px;
+}
+
+/* ─────────────────────────────────────────────
+   HERO
+───────────────────────────────────────────── */
+.hero {
+  margin-bottom: 52px;
+  animation: fadeUp 0.6s ease both;
+}
+
+.hero-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 20px;
+}
+.hero-label::before {
+  content: '';
+  width: 20px; height: 2px;
+  background: var(--red);
+  border-radius: 2px;
+  display: block;
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 5.5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: var(--white);
+  margin-bottom: 20px;
+}
+.hero h1 em { font-style: normal; color: var(--red); }
+
+.hero-desc {
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 480px;
+  font-weight: 400;
+}
+
+/* ─────────────────────────────────────────────
+   INPUT CARD
+───────────────────────────────────────────── */
+.input-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.6s 0.08s ease both;
+}
+
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.field-label {
+  font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.char-c { font-size: 0.75rem; font-weight: 500; color: var(--dim); }
+
+textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 18px 20px;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: var(--off);
+  resize: none; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea::placeholder { color: var(--dim); }
+textarea:focus {
+  border-color: var(--border);
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.03);
+}
+
+/* samples */
+.samples {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 14px;
+}
+.samples-label {
+  font-size: 0.72rem; font-weight: 600; color: var(--dim);
+}
+.chip {
+  font-size: 0.72rem; font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chip:hover {
+  color: var(--white);
+  border-color: var(--border);
+  background: var(--card2);
+}
+
+/* footer row */
+.card-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 18px; flex-wrap: wrap; gap: 12px;
+}
+.hint {
+  font-size: 0.72rem; color: var(--dim); font-weight: 500;
+}
+.hint kbd {
+  font-family: inherit;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+/* ─────────────────────────────────────────────
+   BUTTON
+───────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--red);
+  color: #fff;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.9rem; font-weight: 700;
+  padding: 13px 28px;
+  border: none; border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  box-shadow: 0 4px 24px var(--red-glow);
+}
+.btn:hover:not(:disabled) {
+  background: #ff2a1a;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(255,65,54,0.35);
+}
+.btn:active:not(:disabled) { transform: none; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.btn svg { width: 16px; height: 16px; }
+
+/* ─────────────────────────────────────────────
+   LOADER
+───────────────────────────────────────────── */
+#loader {
+  display: none;
+  text-align: center;
+  padding: 56px 0;
+}
+
+.spin-ring {
+  width: 48px; height: 48px;
+  border: 3px solid var(--border);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  margin: 0 auto 20px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loader-h {
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--white); margin-bottom: 6px;
+}
+.loader-p {
+  font-size: 0.85rem; color: var(--muted);
+  margin-bottom: 22px;
+}
+
+.track {
+  width: 160px; height: 3px;
+  background: var(--border);
+  border-radius: 99px; overflow: hidden;
+  margin: 0 auto;
+}
+.fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--gold));
+  width: 0%;
+  transition: width 0.4s ease;
+  border-radius: 99px;
+}
+
+/* ─────────────────────────────────────────────
+   ERROR
+───────────────────────────────────────────── */
+#error-box {
+  display: none;
+  align-items: center; gap: 12px;
+  background: rgba(255,65,54,0.08);
+  border: 1px solid rgba(255,65,54,0.25);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+#error-box svg { width: 18px; height: 18px; color: var(--red); flex-shrink: 0; }
+#error-box p { font-size: 0.88rem; font-weight: 500; color: #ff8a80; }
+
+/* ─────────────────────────────────────────────
+   RESULT CARD — big, clear, readable
+───────────────────────────────────────────── */
+#result-card {
+  display: none;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+#result-card.show {
+  display: block;
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* top gradient bar */
+.card-bar {
+  height: 4px;
+  background: linear-gradient(90deg,
+    var(--red)    0%,
+    var(--gold)   40%,
+    var(--teal)   70%,
+    var(--purple) 100%);
+  background-size: 200% 100%;
+  animation: barMove 4s linear infinite;
+}
+@keyframes barMove {
+  0%   { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ── TITLE SECTION ── */
+.card-title-block {
+  background: var(--card);
+  padding: 32px 32px 28px;
+  border-bottom: 1px solid var(--border2);
+}
+
+.c-eye {
+  font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.c-eye::before {
+  content: '';
+  width: 12px; height: 2px;
+  background: var(--red); border-radius: 2px;
+  display: inline-block;
+}
+
+#r-title {
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--white);
+  margin-bottom: 14px;
+}
+
+/* meta chips */
+.meta-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 18px;
+}
+.meta-chip {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--off);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+.meta-chip svg { width: 13px; height: 13px; opacity: 0.6; }
+
+/* genre tags — BIG & CLEAR */
+.genres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.g-tag {
+  font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 7px 16px;
+  border-radius: 8px;
+  border: 1.5px solid;
+}
+.c0 { color: #ff8a80; border-color: rgba(255,138,128,0.35); background: rgba(255,138,128,0.1); }
+.c1 { color: #ffd54f; border-color: rgba(255,213,79,0.35);  background: rgba(255,213,79,0.1); }
+.c2 { color: #4dd0c4; border-color: rgba(77,208,196,0.35);  background: rgba(77,208,196,0.1); }
+.c3 { color: #c4a8ff; border-color: rgba(196,168,255,0.35); background: rgba(196,168,255,0.1); }
+
+/* SCORE + STARS row */
+.score-stars-row {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+
+.score-badge {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,204,68,0.1);
+  border: 1.5px solid rgba(255,204,68,0.3);
+  border-radius: 12px;
+  padding: 10px 18px;
+}
+.score-num-big {
+  font-size: 2rem; font-weight: 800;
+  color: var(--gold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.score-max {
+  font-size: 0.75rem; font-weight: 600;
+  color: var(--muted); align-self: flex-end;
+  margin-bottom: 2px;
+}
+
+.stars { display: flex; gap: 5px; }
+.star  { width: 20px; height: 20px; }
+
+/* ── SECTION BLOCKS ── */
+.c-section {
+  background: var(--card);
+  padding: 28px 32px;
+  border-top: 1px solid var(--border2);
+}
+
+.sec-label {
+  font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted);
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.sec-label::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--border2);
+}
+
+/* SYNOPSIS — large, readable */
+#r-summary {
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: var(--off);
+  font-weight: 400;
+}
+
+/* CAST — big chips */
+.cast-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.cast-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.88rem; font-weight: 600;
+  color: var(--off);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 16px;
+  transition: all 0.15s;
+}
+.cast-chip:hover {
+  background: rgba(255,65,54,0.08);
+  border-color: rgba(255,65,54,0.3);
+  color: #ff8a80;
+}
+.cast-chip svg { width: 14px; height: 14px; opacity: 0.4; }
+
+/* ─────────────────────────────────────────────
+   ANIMATIONS
+───────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─────────────────────────────────────────────
+   FOOTER
+───────────────────────────────────────────── */
+footer {
+  position: relative; z-index: 1;
+  text-align: center;
+  padding: 32px 24px;
+  font-size: 0.75rem; font-weight: 500;
+  color: var(--dim);
+  border-top: 1px solid var(--border2);
+  letter-spacing: 0.04em;
+}
+
+/* ─────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────── */
+@media (max-width: 540px) {
+  .hero h1 { font-size: 2rem; }
+  .input-card, .card-title-block, .c-section { padding: 20px; }
+  #r-title { font-size: 1.6rem; }
+  #r-summary { font-size: 0.95rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="glow-orb"></div>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+          <rect x="2" y="2" width="20" height="20" rx="2"/>
+          <line x1="7"  y1="2"  x2="7"  y2="22"/>
+          <line x1="17" y1="2"  x2="17" y2="22"/>
+          <line x1="2"  y1="12" x2="22" y2="12"/>
+          <line x1="2"  y1="7"  x2="7"  y2="7"/>
+          <line x1="17" y1="7"  x2="22" y2="7"/>
+          <line x1="17" y1="17" x2="22" y2="17"/>
+          <line x1="2"  y1="17" x2="7"  y2="17"/>
+        </svg>
+      </div>
+      <div class="brand-name">Cine<span>Extract</span></div>
+    </div>
+    <div class="live-pill">
+      <span class="live-dot"></span>
+      Mistral AI · Live
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN ── -->
+<main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-label">AI Movie Extractor</div>
+    <h1>Paste any text.<br/>Get <em>movie data</em> instantly.</h1>
+    <p class="hero-desc">Drop in any movie description, review, or plot summary. Our AI pulls out the title, cast, genre, rating, director and more — clean and structured.</p>
+  </div>
+
+  <!-- Input card -->
+  <div class="input-card">
+    <div class="row">
+      <span class="field-label">Movie Description</span>
+      <span class="char-c" id="char-ct">0 chars</span>
+    </div>
+
+    <textarea id="paragraph" rows="6"
+      placeholder="e.g. — Christopher Nolan's Inception (2010) stars Leonardo DiCaprio as Dom Cobb, a thief who enters people's dreams to steal secrets. A mind-bending sci-fi heist rated 8.8 on IMDb…"></textarea>
+
+    <div class="samples">
+      <span class="samples-label">Try a sample:</span>
+      <button class="chip" onclick="loadSample('inception')">Inception</button>
+      <button class="chip" onclick="loadSample('parasite')">Parasite</button>
+      <button class="chip" onclick="loadSample('interstellar')">Interstellar</button>
+      <button class="chip" onclick="loadSample('godfather')">The Godfather</button>
+    </div>
+
+    <div class="card-foot">
+      <span class="hint">Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to extract</span>
+      <button class="btn" id="extract-btn" onclick="extractMovie()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+        Extract Movie Data
+      </button>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="spin-ring"></div>
+    <div class="loader-h">Analyzing your text…</div>
+    <div class="loader-p">Extracting title, cast, genre, rating &amp; more</div>
+    <div class="track"><div class="fill" id="prog"></div></div>
+  </div>
+
+  <!-- Error -->
+  <div id="error-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <p id="error-msg"></p>
+  </div>
+
+  <!-- Result card -->
+  <div id="result-card">
+    <div class="card-bar"></div>
+
+    <!-- Title block -->
+    <div class="card-title-block">
+      <div class="c-eye">Extracted Film</div>
+      <div id="r-title"></div>
+
+      <!-- Meta chips (year + director) -->
+      <div class="meta-row" id="r-meta-row">
+        <div class="meta-chip" id="r-year" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="r-year-val"></span>
+        </div>
+        <div class="meta-chip" id="r-dir" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke-linecap="round"/></svg>
+          <span id="r-dir-val"></span>
+        </div>
+      </div>
+
+      <!-- Genres -->
+      <div class="genres" id="r-genres"></div>
+
+      <!-- Score + Stars -->
+      <div class="score-stars-row" id="r-score-row" style="display:none">
+        <div class="score-badge">
+          <div class="score-num-big" id="r-score"></div>
+          <div class="score-max">/ 10</div>
+        </div>
+        <div class="stars" id="r-stars"></div>
+      </div>
+    </div>
+
+    <!-- Synopsis -->
+    <div class="c-section">
+      <div class="sec-label">Synopsis</div>
+      <p id="r-summary"></p>
+    </div>
+
+    <!-- Cast -->
+    <div class="c-section" id="r-cast-section" style="display:none">
+      <div class="sec-label">Cast</div>
+      <div class="cast-grid" id="r-cast"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>CineExtract &nbsp;·&nbsp; Powered by Mistral AI &amp; LangChain</footer>
+
+<script>
+/* ── Samples ── */
+var SAMPLES = {
+  inception:    "Christopher Nolan's Inception (2010) is a science-fiction heist thriller starring Leonardo DiCaprio, Joseph Gordon-Levitt, Elliot Page, Tom Hardy, and Ken Watanabe. DiCaprio plays Dom Cobb, a thief who steals secrets from within the subconscious during the dream state. The film holds an IMDb rating of 8.8 out of 10.",
+  parasite:     "Parasite (2019), directed by Bong Joon-ho, is a darkly comedic thriller about the impoverished Kim family who infiltrate the wealthy Park household. Starring Song Kang-ho, Lee Sun-kyun, Cho Yeo-jeong, and Choi Woo-shik, it won four Academy Awards including Best Picture. IMDb score: 8.5 out of 10.",
+  interstellar: "Interstellar (2014), directed by Christopher Nolan, is an epic sci-fi adventure. Matthew McConaughey leads a crew including Anne Hathaway and Jessica Chastain through a wormhole near Saturn in search of a new habitable planet. It holds an IMDb rating of 8.7 out of 10.",
+  godfather:    "The Godfather (1972), directed by Francis Ford Coppola, is a landmark crime drama following the powerful Corleone mafia family. Marlon Brando, Al Pacino, James Caan, and Diane Keaton star. Widely considered one of the greatest films ever made, it carries a 9.2 rating on IMDb."
+};
+
+function loadSample(k) {
+  var ta = document.getElementById('paragraph');
+  ta.value = SAMPLES[k]; ta.dispatchEvent(new Event('input')); ta.focus();
+}
+
+document.getElementById('paragraph').addEventListener('input', function() {
+  document.getElementById('char-ct').textContent = this.value.length + ' chars';
+});
+document.getElementById('paragraph').addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') extractMovie();
+});
+
+/* progress */
+var _pt = null;
+function startProg() {
+  var f = document.getElementById('prog'); f.style.width = '0%'; var w = 0;
+  clearInterval(_pt);
+  _pt = setInterval(function() { w = Math.min(w + Math.random() * 10, 88); f.style.width = w + '%'; }, 300);
+}
+function endProg() {
+  clearInterval(_pt); document.getElementById('prog').style.width = '100%';
+}
+
+/* stars — bigger, 20px */
+function mkStars(rating) {
+  var wrap = document.getElementById('r-stars'); wrap.innerHTML = '';
+  if (!rating) return;
+  var n = Math.round(rating / 2);
+  for (var i = 1; i <= 5; i++) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'star');
+    svg.setAttribute('fill', i <= n ? 'var(--gold)' : '#2a2a38');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z');
+    svg.appendChild(p); wrap.appendChild(svg);
+  }
+}
+
+function renderCard(d) {
+  /* title */
+  document.getElementById('r-title').textContent = d.title || '—';
+
+  /* year */
+  var yr = document.getElementById('r-year');
+  var yrv = document.getElementById('r-year-val');
+  if (d.release_year) { yrv.textContent = d.release_year; yr.style.display = 'flex'; }
+  else yr.style.display = 'none';
+
+  /* director */
+  var dr = document.getElementById('r-dir');
+  if (d.director) { document.getElementById('r-dir-val').textContent = d.director; dr.style.display = 'flex'; }
+  else dr.style.display = 'none';
+
+  /* genres */
+  var gw = document.getElementById('r-genres'); gw.innerHTML = '';
+  var gc = ['c0','c1','c2','c3'];
+  (d.genre || []).forEach(function(g, i) {
+    var s = document.createElement('span');
+    s.className = 'g-tag ' + gc[i % gc.length];
+    s.textContent = g; gw.appendChild(s);
+  });
+
+  /* score + stars */
+  var sr = document.getElementById('r-score-row');
+  if (d.rating != null) {
+    document.getElementById('r-score').textContent = Number(d.rating).toFixed(1);
+    sr.style.display = 'flex'; mkStars(d.rating);
+  } else {
+    sr.style.display = 'none';
+  }
+
+  /* synopsis */
+  document.getElementById('r-summary').textContent = d.summary || '—';
+
+  /* cast */
+  var cg = document.getElementById('r-cast');
+  var cs = document.getElementById('r-cast-section');
+  cg.innerHTML = '';
+  if ((d.cast || []).length) {
+    cs.style.display = 'block';
+    d.cast.forEach(function(name) {
+      var chip = document.createElement('div');
+      chip.className = 'cast-chip';
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('fill','none');
+      svg.setAttribute('stroke','currentColor'); svg.setAttribute('stroke-width','2');
+      svg.setAttribute('stroke-linecap','round');
+      ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2',
+       'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'].forEach(function(dd) {
+        var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', dd); svg.appendChild(path);
+      });
+      chip.appendChild(svg);
+      chip.appendChild(document.createTextNode(name));
+      cg.appendChild(chip);
+    });
+  } else { cs.style.display = 'none'; }
+
+  /* show — reliable animation restart */
+  var card = document.getElementById('result-card');
+  card.classList.remove('show');
+  card.style.display = 'none';
+  void card.offsetWidth;
+  card.style.display = '';
+  card.classList.add('show');
+
+  setTimeout(function() {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 80);
+}
+
+function showLoader(on) {
+  document.getElementById('loader').style.display = on ? 'block' : 'none';
+  document.getElementById('extract-btn').disabled = on;
+  if (on) startProg(); else endProg();
+}
+
+var _et = null;
+function showError(msg) {
+  var b = document.getElementById('error-box');
+  document.getElementById('error-msg').textContent = msg;
+  b.style.display = 'flex';
+  clearTimeout(_et);
+  _et = setTimeout(function() { b.style.display = 'none'; }, 8000);
+}
+
+async function extractMovie() {
+  var paragraph = document.getElementById('paragraph').value.trim();
+  if (!paragraph || paragraph.length < 20) {
+    showError('Please enter at least 20 characters.'); return;
+  }
+  document.getElementById('error-box').style.display = 'none';
+  var card = document.getElementById('result-card');
+  card.classList.remove('show'); card.style.display = 'none';
+  showLoader(true);
+  try {
+    var res = await fetch('/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paragraph: paragraph })
+    });
+    var json = await res.json();
+    if (!res.ok) throw new Error(json.detail || 'Server error');
+    if (!json.success || !json.data) throw new Error(json.error || 'No data returned');
+    showLoader(false);
+    renderCard(json.data);
+  } catch(err) {
+    showLoader(false);
+    showError(err.message || 'Something went wrong. Please try again.');
+  }
+}
+</script>
+</body>
+</html>

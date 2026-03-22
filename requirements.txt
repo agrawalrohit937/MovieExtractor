@@ -1,0 +1,19 @@
+fastapi
+uvicorn
+jinja2
+python-dotenv
+
+# LangChain + Mistral
+langchain
+langchain-core
+langchain-mistralai
+
+# Database (PostgreSQL)
+sqlalchemy
+psycopg2-binary
+
+# Validation
+pydantic
+
+# HTTP (used internally by langchain)
+httpx
